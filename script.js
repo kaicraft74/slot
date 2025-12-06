@@ -16,6 +16,31 @@ const symbolValues = {
     '🍇': 20
 };
 
+// Odds / weights (relative chance).
+// Edit the `defaultWeights` array below directly in this file to tweak chances.
+// The array corresponds to `symbols` by index, e.g. defaultWeights[0] -> '🍒'.
+const defaultWeights = [16, 16, 16, 16, 16, 20];
+// If you want to change odds, edit `weights` below (or change defaultWeights then reload):
+let weights = defaultWeights.slice();
+
+// Anti-match bias (0.0 - 1.0): higher values reduce chance of the same symbol
+// appearing again on subsequent reels, lowering obvious wins.
+// Set to 0 for no bias (original behavior). Increase toward 1 to make matches rarer.
+// Edit this value here in the file to tweak overall win frequency.
+const antiMatchFactor = 0.6;
+
+function getWeightedIndex(weightsArray) {
+    const total = weightsArray.reduce((a, b) => a + b, 0);
+    if (!total || total <= 0) return Math.floor(Math.random() * symbols.length);
+    let r = Math.random() * total;
+    let cum = 0;
+    for (let i = 0; i < weightsArray.length; i++) {
+        cum += weightsArray[i];
+        if (r < cum) return i;
+    }
+    return weightsArray.length - 1;
+}
+
 // DOM Elements
 const balanceDisplay = document.getElementById('balance');
 const currentBetDisplay = document.getElementById('currentBet');
@@ -29,12 +54,12 @@ const reel3Symbol = document.getElementById('reel3Symbol');
 const spinBtn = document.getElementById('spinBtn');
 const increaseBetBtn = document.getElementById('increaseBet');
 const decreaseBetBtn = document.getElementById('decreaseBet');
-const setBetBtn = document.getElementById('setBet');
 const resultMessage = document.getElementById('result');
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
+    // Odds UI removed; weights are set in `weights` above.
     updateDisplay();
 });
 
@@ -42,10 +67,12 @@ function setupEventListeners() {
     spinBtn.addEventListener('click', spin);
     increaseBetBtn.addEventListener('click', increaseBet);
     decreaseBetBtn.addEventListener('click', decreaseBet);
-    setBetBtn.addEventListener('click', setBet);
+    // Accept bet automatically when the player presses Enter, changes the value, or leaves the field.
     betInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') setBet();
     });
+    betInput.addEventListener('change', () => setBet());
+    betInput.addEventListener('blur', () => setBet());
 }
 
 function updateDisplay() {
@@ -64,7 +91,7 @@ function updateDisplay() {
     // Disable bet buttons if spinning
     increaseBetBtn.disabled = gameState.isSpinning;
     decreaseBetBtn.disabled = gameState.isSpinning;
-    setBetBtn.disabled = gameState.isSpinning;
+    // setBet button removed; input itself is disabled below
     betInput.disabled = gameState.isSpinning;
 }
 
@@ -84,18 +111,21 @@ function setBet() {
     const newBet = parseFloat(betInput.value);
     
     if (isNaN(newBet) || newBet < 0.20) {
-        alert('Bet must be at least $0.20');
+        // Invalid bet; silently ignore and clear the field without alert
         betInput.value = '';
         return;
     }
     
+    // Valid bet; accept it
     gameState.currentBet = parseFloat(newBet.toFixed(2));
     betInput.value = '';
     updateDisplay();
 }
 
-function getRandomSymbol() {
-    return Math.floor(Math.random() * symbols.length);
+// Returns an index chosen from `weights` (or `overrideWeights` if provided).
+function getRandomSymbol(overrideWeights) {
+    const w = Array.isArray(overrideWeights) ? overrideWeights : weights;
+    return getWeightedIndex(w);
 }
 
 function spin() {
@@ -110,10 +140,23 @@ function spin() {
     resultMessage.classList.remove('show', 'win', 'lose');
     resultMessage.textContent = '';
 
-    // Choose final symbols for each reel
+    // Choose final symbols for each reel with anti-match bias applied to reduce wins.
     const final1 = getRandomSymbol();
-    const final2 = getRandomSymbol();
-    const final3 = getRandomSymbol();
+
+    // Make a shallow copy of weights and reduce weight of final1 by antiMatchFactor
+    const w2 = weights.slice();
+    if (antiMatchFactor > 0) {
+        w2[final1] = Math.max(0, w2[final1] * (1 - antiMatchFactor));
+    }
+    const final2 = getRandomSymbol(w2);
+
+    // For the third reel, reduce weights of final1 and final2
+    const w3 = weights.slice();
+    if (antiMatchFactor > 0) {
+        w3[final1] = Math.max(0, w3[final1] * (1 - antiMatchFactor));
+        w3[final2] = Math.max(0, w3[final2] * (1 - antiMatchFactor));
+    }
+    const final3 = getRandomSymbol(w3);
 
     // Rolling intervals (change displayed symbol rapidly)
     const intervalMs = 80;
@@ -164,12 +207,12 @@ function checkWin(reel1Pos, reel2Pos, reel3Pos) {
     
     // Check for matching symbols
     if (symbol1 === symbol2 && symbol2 === symbol3) {
-        // All three match - triple win
-        winnings = gameState.currentBet * 20;
+        // All three match - triple win (reduced payout)
+        winnings = gameState.currentBet * 10; // lower than before to reduce RTP
         winMessage = `🎉 THREE OF A KIND! Won $${winnings.toFixed(2)}!`;
     } else if (symbol1 === symbol2 || symbol2 === symbol3 || symbol1 === symbol3) {
-        // Two match - double win
-        winnings = gameState.currentBet * 5;
+        // Two match - double win (reduced payout)
+        winnings = gameState.currentBet * 3; // lower multiplier
         winMessage = `✨ PAIR MATCH! Won $${winnings.toFixed(2)}!`;
     } else {
         winMessage = `Better luck next time!`;
