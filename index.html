@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slot Machine</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🎰 Slot Machine</h1>
+        
+        <div class="game-wrapper">
+            <!-- Display Section -->
+            <div class="display-section">
+                <div class="balance-display">
+                    <p>Balance</p>
+                    <h2>$<span id="balance">100.00</span></h2>
+                </div>
+                
+                <div class="bet-display">
+                    <p>Current Bet</p>
+                    <h2>$<span id="currentBet">0.20</span></h2>
+                </div>
+            </div>
+
+            <!-- Slot Machine -->
+            <div class="slot-machine">
+                <div class="reels-container">
+                    <div class="reel" id="reel1">
+                        <div class="symbol" id="reel1Symbol">🍒</div>
+                    </div>
+                    
+                    <div class="reel" id="reel2">
+                        <div class="symbol" id="reel2Symbol">🍋</div>
+                    </div>
+                    
+                    <div class="reel" id="reel3">
+                        <div class="symbol" id="reel3Symbol">🍊</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Section -->
+            <div class="controls-section">
+                <div class="bet-controls">
+                    <button id="decreaseBet" class="btn btn-decrease">- $0.20</button>
+                    <div class="bet-input-wrapper">
+                        <input type="number" id="betInput" placeholder="Enter bet" step="0.20" min="0.20">
+                        <button id="setBet" class="btn btn-set">Set Bet</button>
+                    </div>
+                    <button id="increaseBet" class="btn btn-increase">+ $0.20</button>
+                </div>
+
+                <button id="spinBtn" class="btn btn-spin">SPIN</button>
+                
+                <div id="result" class="result-message"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
